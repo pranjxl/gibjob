@@ -1,0 +1,125 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id            String        @id @default(cuid())
+  email         String        @unique
+  name          String
+  image         String?
+  role          Role          @default(WORKER)
+  createdAt     DateTime      @default(now())
+  profile       Profile?
+  posts         Post[]
+  applications  Application[]
+  sentMessages  Message[]     @relation("SentMessages")
+}
+
+enum Role {
+  POSTER
+  WORKER
+}
+
+model Profile {
+  id          String   @id @default(cuid())
+  userId      String   @unique
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bio         String?
+  skills      String[]
+  location    String?
+  avatar      String?
+  portfolio   String?
+  hourlyRate  Int?
+  aiSummary   String?
+  updatedAt   DateTime @updatedAt
+}
+
+model Post {
+  id           String        @id @default(cuid())
+  title        String
+  description  String
+  category     Category
+  budget       Int
+  budgetMin    Int?
+  budgetMax    Int?
+  paymentType  PaymentType
+  timeline     String
+  location     String?
+  isRemote     Boolean       @default(false)
+  status       PostStatus    @default(OPEN)
+  posterId     String
+  poster       User          @relation(fields: [posterId], references: [id], onDelete: Cascade)
+  applications Application[]
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+}
+
+enum Category {
+  VIDEO_EDITING
+  GRAPHIC_DESIGN
+  WEB_DEVELOPMENT
+  CONTENT_WRITING
+  PHOTOGRAPHY
+  TUTORING
+  HOME_SERVICES
+  ACCOUNTING
+  MARKETING
+  OTHER
+}
+
+enum PaymentType {
+  ONE_TIME
+  MONTHLY
+  MILESTONE
+  PREPAID
+  POSTPAID
+}
+
+enum PostStatus {
+  OPEN
+  CLOSED
+  COMPLETED
+}
+
+model Application {
+  id          String            @id @default(cuid())
+  postId      String
+  post        Post              @relation(fields: [postId], references: [id], onDelete: Cascade)
+  workerId    String
+  worker      User              @relation(fields: [workerId], references: [id], onDelete: Cascade)
+  pitch       String
+  matchScore  Int?
+  matchReason String?
+  status      ApplicationStatus @default(PENDING)
+  chat        Chat?
+  createdAt   DateTime          @default(now())
+}
+
+enum ApplicationStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+}
+
+model Chat {
+  id            String      @id @default(cuid())
+  applicationId String      @unique
+  application   Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  messages      Message[]
+  createdAt     DateTime    @default(now())
+}
+
+model Message {
+  id        String   @id @default(cuid())
+  chatId    String
+  chat      Chat     @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  senderId  String
+  sender    User     @relation("SentMessages", fields: [senderId], references: [id])
+  content   String
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
